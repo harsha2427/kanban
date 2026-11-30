@@ -5,6 +5,8 @@ const descriptionInput = document.getElementById('task-description');
 const submitButton = form.querySelector('button');
 const cancelButton = document.getElementById('cancel-edit');
 const errorMessage = document.getElementById('error');
+const newTaskButton = document.getElementById('new-task');
+const dialog = document.getElementById('task-dialog');
 
 let tasks = [];
 let editingId = null;
@@ -49,10 +51,13 @@ function render() {
   });
 }
 
+function openForm() {
+  dialog.showModal();
+}
+
 function resetForm() {
   editingId = null;
   submitButton.textContent = 'Add Task';
-  cancelButton.hidden = true;
   form.reset();
 }
 
@@ -74,10 +79,12 @@ form.addEventListener('submit', event => {
     api('POST', '/tasks', { title, description });
   }
 
-  resetForm();
+  dialog.close();
 });
 
-cancelButton.addEventListener('click', resetForm);
+newTaskButton.addEventListener('click', openForm);
+cancelButton.addEventListener('click', () => dialog.close());
+dialog.addEventListener('close', resetForm);
 
 board.addEventListener('click', event => {
   const action = event.target.dataset.action;
@@ -95,9 +102,8 @@ board.addEventListener('click', event => {
     descriptionInput.value = task.description;
     editingId = id;
     submitButton.textContent = 'Save';
-    cancelButton.hidden = false;
-    titleInput.focus();
-  }
+    openForm();
+    }
 });
 
 board.addEventListener('change', event => {

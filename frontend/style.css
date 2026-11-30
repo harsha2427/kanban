@@ -22,15 +22,25 @@ header {
 
 #task-form {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: 0.5rem;
 }
 
 #task-form input,
 #task-form textarea {
-  flex: 1 1 200px;
   padding: 0.5rem;
   font: inherit;
+}
+
+dialog {
+  border: none;
+  border-radius: 8px;
+  padding: 1rem;
+  width: min(500px, 90vw);
+}
+
+dialog::backdrop {
+  background: rgba(0, 0, 0, 0.4);
 }
 
 button,
