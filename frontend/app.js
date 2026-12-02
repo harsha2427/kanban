@@ -7,9 +7,16 @@ const cancelButton = document.getElementById('cancel-edit');
 const errorMessage = document.getElementById('error');
 const newTaskButton = document.getElementById('new-task');
 const dialog = document.getElementById('task-dialog');
+const chatToggle = document.getElementById('chat-toggle');
+const chatPanel = document.getElementById('chat-panel');
+const chatClose = document.getElementById('chat-close');
+const chatInput = document.getElementById('chat-input');
+const chatLog = document.getElementById('chat-log');
+const chatForm = document.getElementById('chat-form');
 
 let tasks = [];
 let editingId = null;
+let chatHistory = [];
 
 function render() {
   board.querySelectorAll('.task-list').forEach(list => list.replaceChildren());
@@ -66,6 +73,15 @@ function showError(message) {
   errorMessage.hidden = !message;
 }
 
+function addChatMessage(role, text) {
+  const message = document.createElement('p');
+  message.className = `chat-message ${role}`;
+  message.textContent = text;
+  chatLog.append(message);
+  chatLog.scrollTop = chatLog.scrollHeight;
+  return message;
+}
+
 form.addEventListener('submit', event => {
   event.preventDefault();
 
@@ -85,6 +101,48 @@ form.addEventListener('submit', event => {
 newTaskButton.addEventListener('click', openForm);
 cancelButton.addEventListener('click', () => dialog.close());
 dialog.addEventListener('close', resetForm);
+
+chatToggle.addEventListener('click', () => {
+  chatPanel.hidden = false;
+  chatToggle.hidden = true;
+  chatInput.focus();
+});
+
+chatClose.addEventListener('click', () => {
+  chatPanel.hidden = true;
+  chatToggle.hidden = false;
+});
+
+chatForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const text = chatInput.value.trim();
+  if (!text) return;
+
+  addChatMessage('user', text);
+  chatHistory.push({ role: 'user', content: text });
+  chatInput.value = '';
+  chatInput.disabled = true;
+  const pending = addChatMessage('assistant', 'Thinking…');
+
+  try {
+    const response = await fetch('/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: chatHistory }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.detail || `error ${response.status}`);
+    pending.textContent = data.reply;
+    chatHistory.push({ role: 'assistant', content: data.reply });
+  } catch (error) {
+    pending.textContent = `Something went wrong: ${error.message}`;
+    chatHistory.pop();
+  }
+
+  chatInput.disabled = false;
+  chatInput.focus();
+  loadTasks();
+});
 
 board.addEventListener('click', event => {
   const action = event.target.dataset.action;
